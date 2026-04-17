@@ -15,7 +15,7 @@ namespace Persistence.Data.ModelConfigurations
             builder.Property(m => m.SenderType)
                    .HasConversion<string>();
 
-            // العلاقة الصحيحة 1:M
+            //  1:M
             builder.HasOne(m => m.Chatbot)
                    .WithMany(c => c.Messages)
                    .HasForeignKey(m => m.ChatbotId)   
