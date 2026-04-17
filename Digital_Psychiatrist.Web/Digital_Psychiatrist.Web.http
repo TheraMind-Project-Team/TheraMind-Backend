@@ -1,0 +1,6 @@
+@Digital_Psychiatrist.Web_HostAddress = http://localhost:5218
+
+GET {{Digital_Psychiatrist.Web_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
