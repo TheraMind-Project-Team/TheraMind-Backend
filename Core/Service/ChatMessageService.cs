@@ -3,6 +3,7 @@ using DomainLayer.Enums;
 using DomainLayer.Models;
 using SharedDTO.DataTransferObjects;
 using ServiceAbstraction;
+using Microsoft.EntityFrameworkCore;
 
 namespace Service
 {
@@ -21,38 +22,67 @@ namespace Service
         {
             var repo = _unitOfWork.Repository<ChatMessage>();
 
-            var patientMessage = new ChatMessage
+            // 1. نداء الـ AI واستلام الكائن
+            var aiResult = await _ridgeModel.PredictAsync(dto.MessageText ?? "", patientId.ToString());
+
+            // 2. تخزين رسالة المستخدم
+            await repo.AddAsync(new ChatMessage
             {
                 ChatbotId = chatbotId,
                 PatientId = patientId,
                 MessageText = dto.MessageText ?? "",
                 SenderType = SenderType.Patient,
                 SentAt = DateTime.UtcNow
-            };
+            });
 
-            await repo.AddAsync(patientMessage);
-            await _unitOfWork.SaveChangesAsync();
+            // 3. تحديد نص الرد
+            string combinedMessage;
 
-            var aiResult = await _ridgeModel.PredictAsync(dto.MessageText ?? "");
+            if (aiResult.label == "crisis")
+            {
+                combinedMessage = aiResult.aiReply ?? "";
+            }
+            else if (aiResult.label != "in_progress")
+            {
+                combinedMessage = $"[Assessment Report]\n" +
+                                  $"Score: {aiResult.score}/24\n" +
+                                  $"Severity: {aiResult.label}\n" +
+                                  $"AI Note: {aiResult.aiReply}";
+            }
+            else
+            {
+                combinedMessage = aiResult.aiReply ?? "";
+            }
 
-            var aiMessage = new ChatMessage
+            // 4. حفظ رد الـ AI
+            await repo.AddAsync(new ChatMessage
             {
                 ChatbotId = chatbotId,
                 PatientId = patientId,
-                MessageText = aiResult.aiReply,
+                MessageText = combinedMessage,
                 SenderType = SenderType.AI,
                 SentAt = DateTime.UtcNow
-            };
+            });
 
-            await repo.AddAsync(aiMessage);
+            // 5. حفظ كل التغييرات
             await _unitOfWork.SaveChangesAsync();
+
+            // 6. الرد للـ React
+            if (aiResult.label == "crisis")
+            {
+                return new
+                {
+                    status = "crisis",
+                    reply = aiResult.aiReply
+                };
+            }
 
             return new
             {
-                aiResult.score,
-                aiResult.label,
-                aiResult.aiReply,
-                status = "success"
+                score = aiResult.score,
+                label = aiResult.label,
+                aiReply = aiResult.aiReply,
+                status = aiResult.label == "in_progress" ? "in_progress" : "ok"
             };
         }
 
@@ -61,12 +91,14 @@ namespace Service
             var messages = await _unitOfWork.Repository<ChatMessage>()
                 .FindAsync(m => m.PatientId == patientId && m.ChatbotId == chatbotId);
 
-            return messages.Select(m => new ChatMessageDTO
-            {
-                MessageText = m.MessageText,
-                SenderType = m.SenderType.ToString(),
-                SentAt = m.SentAt
-            });
+            return messages
+                .OrderBy(m => m.SentAt)
+                .Select(m => new ChatMessageDTO
+                {
+                    MessageText = m.MessageText,
+                    SenderType = m.SenderType == SenderType.Patient ? "user" : "bot",
+                    SentAt = m.SentAt
+                });
         }
 
         public async Task<bool> UpdateMessageAsync(int messageId, ChatMessageDTO dto)
@@ -79,8 +111,7 @@ namespace Service
             message.MessageText = dto.MessageText ?? "";
             repo.Update(message);
 
-            await _unitOfWork.SaveChangesAsync();
-            return true;
+            return await _unitOfWork.SaveChangesAsync() > 0;
         }
 
         public async Task<bool> DeleteMessageAsync(int messageId)
@@ -91,8 +122,7 @@ namespace Service
             if (message == null) return false;
 
             repo.Delete(message);
-            await _unitOfWork.SaveChangesAsync();
-            return true;
+            return await _unitOfWork.SaveChangesAsync() > 0;
         }
     }
 }

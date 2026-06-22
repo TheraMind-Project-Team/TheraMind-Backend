@@ -20,10 +20,22 @@ namespace Persistence.Data.DbContexts
         public DbSet<Patient> Patients { get; set; }
         public DbSet<RobotSession> RobotSessions { get; set; }
         public DbSet<Appointment> Appointments { get; set; }
-
+        public DbSet<RobotMessages> RobotMessages { get; set; }
+        public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(AssemblyReference).Assembly);
+            modelBuilder.Entity<PasswordResetToken>(entity =>
+            {
+                // البحث بالإيميل والكود مع بعض هيكون سريع جداً
+                entity.HasIndex(e => new { e.Email, e.Code });
+
+                // التأكد من أن الكود دائماً 6 أرقام
+                entity.Property(e => e.Code).IsRequired().HasMaxLength(6);
+
+                // تحديد نوع المستخدم (Doctor/Patient)
+                entity.Property(e => e.UserType).IsRequired();
+            });
         }
     }
 }

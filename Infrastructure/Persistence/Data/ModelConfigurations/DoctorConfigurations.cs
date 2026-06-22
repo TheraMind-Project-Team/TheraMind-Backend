@@ -37,6 +37,10 @@ namespace Persistence.Data.ModelConfigurations
             // convert enum (int) to enum (string) 
             builder.Property(B => B.Role)
                    .HasConversion<string>();
+
+
+
+       
         }
     }
 }

@@ -4,6 +4,6 @@ namespace ServiceAbstraction
 {
     public interface IRidgeModel
     {
-        Task<ChatbotResponseDTO> PredictAsync(string text);
+        Task<ChatbotResponseDTO> PredictAsync(string text, string userId = "1");
     }
 }

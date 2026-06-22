@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using ServiceAbstraction;
 using SharedDTO.DataTransferObjects;
 using System.Threading.Tasks;
@@ -6,6 +7,7 @@ using System.Threading.Tasks;
 namespace Presentation.Controllers
 {
     [Route("api/[controller]")]
+    [Authorize]
     [ApiController]
     public class PatientProfileController : ControllerBase
     {

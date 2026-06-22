@@ -21,10 +21,11 @@ namespace DomainLayer.Models
         public DateOnly BirthDate { get; set; }
         public string? address { set; get; } = null!;
         public DateTime? CreatedAt { set; get; }
-        public string Specialty { set; get; } = null!;
+   
         public int? YearsOfExperience { get; set; }
-        public string Qualification { set; get; } = null!;
-        public string License { set; get; } = null!;
+        public string? Specialty { set; get; }    
+        public string? Qualification { set; get; } 
+        public string? License { set; get; }      
         public decimal? Online_Price { set; get; }
         public decimal? Offline_Price { set; get; }
         // Navigation property 

@@ -3,6 +3,9 @@ using DomainLayer.Contracts;
 using DomainLayer.Models;
 using ServiceAbstraction;
 using SharedDTO.DataTransferObjects;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Service
 {
@@ -17,28 +20,47 @@ namespace Service
             _mapper = mapper;
         }
 
-        // =========================
-        // GET PROFILE
-        // =========================
-        public async Task<DoctorDTO?> GetDoctorByIdAsync(int id)
-        {
-            var doctor = await _unitOfWork.Repository<Doctor>()
-                .GetByIdWithIncludesAsync(id, d => d.Schedules);
-
-            if (doctor == null)
-                return null;
-
-            return _mapper.Map<DoctorDTO>(doctor);
-        }
-
-        // =========================
-        // SEARCH
-        // =========================
         public async Task<IEnumerable<DoctorSearchDTO>> GetDoctorsForSearchAsync()
         {
-            var doctors = await _unitOfWork.Repository<Doctor>().GetAllAsync();
+            try
+            {
+       
+                var doctors = await _unitOfWork.Repository<Doctor>().GetAllAsync();
 
-            return _mapper.Map<IEnumerable<DoctorSearchDTO>>(doctors);
+    
+                if (doctors == null || !doctors.Any())
+                    return new List<DoctorSearchDTO>();
+
+    
+                var mappedResults = _mapper.Map<IEnumerable<DoctorSearchDTO>>(doctors);
+
+                return mappedResults ?? new List<DoctorSearchDTO>();
+            }
+            catch (Exception ex)
+            {
+     
+                throw new Exception($"Mapping Error in Search: {ex.Message}");
+            }
+        }
+
+        public async Task<DoctorDTO?> GetDoctorByIdAsync(int id)
+        {
+            if (id <= 0) return null;
+
+            try
+            {
+    
+                var doctor = await _unitOfWork.Repository<Doctor>()
+                    .GetByIdWithIncludesAsync(id, d => d.Schedules);
+
+                if (doctor == null) return null;
+
+                return _mapper.Map<DoctorDTO>(doctor);
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"Error mapping full profile: {ex.Message}");
+            }
         }
     }
 }

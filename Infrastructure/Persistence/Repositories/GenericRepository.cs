@@ -52,9 +52,10 @@ namespace Persistence.Repositories
             await _dbContext.Set<TEntity>().AddAsync(entity);
         }
 
+        // التعديل هنا: استخدام EntityState.Modified لضمان حفظ التحديثات
         public void Update(TEntity entity)
         {
-            _dbContext.Set<TEntity>().Update(entity);
+            _dbContext.Entry(entity).State = EntityState.Modified;
         }
 
         public void Delete(TEntity entity)
